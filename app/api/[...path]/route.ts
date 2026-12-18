@@ -40,20 +40,6 @@ async function getAbout(userId: string): Promise<string | null> {
   }
 }
 
-async function getWearing(userId: string) {
-  const data = await getJson(`https://avatar.roblox.com/v1/users/${userId}/currently-wearing`);
-  const assetIds: number[] = data.assetIds || [];
-  if (assetIds.length === 0) return { assets: [] };
-  const thumbs = await getJson(
-    `https://thumbnails.roblox.com/v1/assets?assetIds=${assetIds.join(",")}&size=150x150&format=Png&isCircular=false`
-  );
-  const images: Record<number, string> = {};
-  (thumbs.data || []).forEach((item: { targetId: number; imageUrl: string }) => {
-    images[item.targetId] = item.imageUrl;
-  });
-  return { assets: assetIds.map((id) => ({ id, Image: images[id] || null })) };
-}
-
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
@@ -71,9 +57,6 @@ export async function GET(
     if (COUNT_PATHS[kind]) {
       const data = await getJson(`https://friends.roblox.com/v1/users/${userId}/${COUNT_PATHS[kind]}/count`);
       return NextResponse.json(data, { headers: CACHED });
-    }
-    if (kind === "wearing") {
-      return NextResponse.json(await getWearing(userId), { headers: CACHED });
     }
     if (kind === "user") {
       const user = await getJson(`https://users.roblox.com/v1/users/${userId}`);
